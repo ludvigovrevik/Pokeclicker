@@ -96,9 +96,16 @@ export function BattleResult({
 
   useEffect(() => {
     if (isNewCatch) {
-      catchPokemon({
-        variables: {pokemonId: opponentPokemon.id},
-      })
+      // Flush pending candy before catch mutation to sync battle rewards to backend
+      flushPendingCandy()
+        .catch(() => {
+          // Silent fail - not critical, candy will sync later
+        })
+        .then(() =>
+          catchPokemon({
+            variables: {pokemonId: opponentPokemon.id},
+          })
+        )
         .then((result) => {
           // Update auth context with new owned_pokemon_ids to ensure Pokedex Bonus updates
           if (result.data?.catchPokemon) {
@@ -110,7 +117,13 @@ export function BattleResult({
           setCatchError('Failed to add Pokemon to Pokedex');
         });
     }
-  }, [isNewCatch, opponentPokemon.id, catchPokemon, updateUser]);
+  }, [
+    isNewCatch,
+    opponentPokemon.id,
+    catchPokemon,
+    updateUser,
+    flushPendingCandy,
+  ]);
 
   const handlePlayWithPokemon = useCallback(async () => {
     setIsSettingPokemon(true);
